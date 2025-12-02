@@ -16,6 +16,7 @@ fun Navigation() {
 
     NavHost(navController = navController, startDestination = "login") {
         composable("login") {LoginScreen(navController)}
+        composable("gesuser") { RegisterScreen(navController) }
         composable("registro") { RegisterScreen(navController) }
         composable(
             route = "home/{nombre}",

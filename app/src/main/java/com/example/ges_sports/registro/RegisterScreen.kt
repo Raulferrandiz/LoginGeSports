@@ -88,7 +88,7 @@ fun RegisterScreen(navController: NavHostController) {
             Spacer(Modifier.height(20.dp))
 
             //Registrarse
-            Button(
+            Button(                                                                  
                 onClick = {
 
                 },
