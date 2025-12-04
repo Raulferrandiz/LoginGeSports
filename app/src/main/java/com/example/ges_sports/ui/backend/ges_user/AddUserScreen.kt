@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.example.ges_sports.models.User
@@ -94,24 +95,13 @@ fun AddUserScreen(
                         return@Button
                     }
 
-                    val user = if (usuarioEditar == null) {
-                        // Crear
-                        User(
-                            id = 0, // el repo generará el id
-                            nombre = nombre,
-                            email = email,
-                            password = password,
-                            rol = rol
-                        )
-                    } else {
-                        // Actualizar
-                        usuarioEditar.copy(
-                            nombre = nombre,
-                            email = email,
-                            password = password,
-                            rol = rol
-                        )
-                    }
+                    val user = User(
+                        id = usuarioEditar?.id ?: 0,
+                        nombre = nombre,
+                        email = email,
+                        password = password,
+                        rol = rol
+                    )
 
                     if (usuarioEditar == null) {
                         viewModel.addUser(user)
@@ -121,7 +111,10 @@ fun AddUserScreen(
 
                     navController.popBackStack()
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFF5A623) // mismo color naranja del login
+                )
             ) {
                 Text(if (usuarioEditar == null) "Guardar" else "Actualizar")
             }

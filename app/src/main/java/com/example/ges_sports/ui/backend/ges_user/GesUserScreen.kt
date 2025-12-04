@@ -19,6 +19,9 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.example.ges_sports.models.User
 import com.example.ges_sports.models.UserRoles
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,19 +30,24 @@ fun GesUserScreen(navController: NavHostController) {
     val viewModel: GesUserViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val users = viewModel.users
     val selectedRole = viewModel.selectedRole
-    val search = viewModel.searchQuery
 
     var userToDelete by remember { mutableStateOf<User?>(null) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Gestión de usuarios") }
+                title = { Text("Gestión de usuarios") },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color(0xFFF5A623),
+                    titleContentColor = Color.White
+                )
             )
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { navController.navigate("usuarioForm") }
+                onClick = { navController.navigate("usuarioForm") },
+                containerColor = Color(0xFFF5A623),
+                contentColor = Color.White
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Añadir usuario")
             }
@@ -52,16 +60,6 @@ fun GesUserScreen(navController: NavHostController) {
                 .fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-
-            // Barra de búsqueda
-            OutlinedTextField(
-                value = search,
-                onValueChange = { viewModel.setSearchQuery(it) },
-                label = { Text("Buscar por nombre o email") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
             // Filtros por rol
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -69,15 +67,23 @@ fun GesUserScreen(navController: NavHostController) {
             ) {
                 FilterChip(
                     selected = selectedRole == null,
-                    onClick = { viewModel.setRoleFilter(null) },
-                    label = { Text("Todos") }
+                    onClick = { viewModel.onRoleFilterChange(null) },
+                    label = { Text("Todos") },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = Color(0xFFF5A623),
+                        selectedLabelColor = Color.White
+                    )
                 )
 
                 UserRoles.allRoles.forEach { (codigo, etiqueta) ->
                     FilterChip(
                         selected = selectedRole == codigo,
-                        onClick = { viewModel.setRoleFilter(codigo) },
-                        label = { Text(etiqueta) }
+                        onClick = { viewModel.onRoleFilterChange(codigo) },
+                        label = { Text(etiqueta) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Color(0xFFF5A623),
+                            selectedLabelColor = Color.White
+                        )
                     )
                 }
             }
@@ -108,41 +114,23 @@ fun GesUserScreen(navController: NavHostController) {
                     }
                 }
             }
-
-            // Diálogo de confirmación de borrado
-            if (userToDelete != null) {
-                AlertDialog(
-                    onDismissRequest = { userToDelete = null },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            userToDelete?.let { viewModel.deleteUser(it) }
-                            userToDelete = null
-                        }) {
-                            Text("Eliminar")
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { userToDelete = null }) {
-                            Text("Cancelar")
-                        }
-                    },
-                    title = { Text("Eliminar usuario") },
-                    text = { Text("¿Seguro que deseas eliminar a ${userToDelete?.nombre}?") }
-                )
-            }
         }
     }
 }
 
 @Composable
-private fun UserCard(
+fun UserCard(
     user: User,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(2.dp)
+        elevation = CardDefaults.cardElevation(4.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFFFFF8E1) // fondo suave anaranjado
+        )
     ) {
         Row(
             modifier = Modifier
@@ -151,18 +139,19 @@ private fun UserCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-
-            // Avatar con inicial
+            // Avatar con inicial y fondo naranja
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(CircleShape),
+                    .clip(CircleShape)
+                    .background(Color(0xFFF5A623)),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = user.nombre.firstOrNull()?.uppercase() ?: "?",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
                 )
             }
 
@@ -170,19 +159,34 @@ private fun UserCard(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(user.nombre, fontWeight = FontWeight.SemiBold)
-                Text(user.email, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    user.email,
+                    style = MaterialTheme.typography.bodyMedium
+                )
                 AssistChip(
                     onClick = {},
-                    label = { Text(user.rol) }
+                    label = { Text(user.rol) },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = Color(0xFFF5A623),
+                        labelColor = Color.White
+                    )
                 )
             }
 
             IconButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = "Editar")
+                Icon(
+                    Icons.Default.Edit,
+                    contentDescription = "Editar",
+                    tint = Color(0xFF14B3A2)
+                )
             }
 
             IconButton(onClick = onDelete) {
-                Icon(Icons.Default.Delete, contentDescription = "Borrar")
+                Icon(
+                    Icons.Default.Delete,
+                    contentDescription = "Borrar",
+                    tint = MaterialTheme.colorScheme.error
+                )
             }
         }
     }

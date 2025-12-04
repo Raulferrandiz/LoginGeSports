@@ -1,6 +1,7 @@
 package com.example.ges_sports.domain
 
-import com.example.ges_sports.data.LoginRepository
+
+import com.example.ges_sports.data.DataUserRepository
 import com.example.ges_sports.models.User
 
 class LogicLogin {
@@ -9,7 +10,7 @@ class LogicLogin {
             throw IllegalArgumentException("Los campos no pueden estar vacíos.")
         }
 
-        val user = LoginRepository.obtenerUsuarios()
+        val user = DataUserRepository.obtenerUsuariosLogin()
             .find { it.email == email && it.password == password }
             ?: throw IllegalArgumentException("Email o contraseña incorrectos.")
 

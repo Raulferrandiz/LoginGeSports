@@ -3,7 +3,7 @@ package com.example.ges_sports.data
 import com.example.ges_sports.models.User
 import com.example.ges_sports.repository.UserRepository
 
-class DataUserRepository: UserRepository {
+object DataUserRepository : UserRepository {
 
     private val users = mutableListOf(
         User(
@@ -18,7 +18,7 @@ class DataUserRepository: UserRepository {
             nombre = "Pedro Caselles",
             email = "pedro.entrenador@club.es",
             password = "1234",
-            rol ="ENTRENADOR"
+            rol = "ENTRENADOR"
         ),
         User(
             id = 3,
@@ -43,21 +43,20 @@ class DataUserRepository: UserRepository {
         )
     )
 
-    /* Me devuelve el id para un nuevo usuario */
-    private fun getNewId(): Int {
-        return (users.maxOfOrNull { it.id } ?: 0) + 1
-    }
+    private fun getNewId(): Int =
+        (users.maxOfOrNull { it.id } ?: 0) + 1
 
-    // Recibe un nuevo usuario y lo añade a la lista.
     override suspend fun addUser(user: User): User {
-        var newId = getNewId()
-        val newUser = user.copy( id=newId)
+        val newId = getNewId()
+        val newUser = user.copy(id = newId)
         users.add(newUser)
         return newUser
     }
+
     override suspend fun getUserById(id: Int): User? {
-        return users.find{it.id == id}
+        return users.find { it.id == id }
     }
+
     override suspend fun updateUser(user: User): Boolean {
         val index = users.indexOfFirst { it.id == user.id }
         return if (index != -1) {
@@ -69,19 +68,17 @@ class DataUserRepository: UserRepository {
     }
 
     override suspend fun deleteUser(user: User): Boolean {
-        TODO("Not yet implemented")
-    }
-
-    suspend fun deleteUser(id: Int): Boolean {
-        return users.removeIf { it.id == id }
+        return users.removeIf { it.id == user.id }
     }
 
     override suspend fun getAllUsers(): List<User> {
-        return users
+        return users.toList()
     }
 
-    override suspend fun getUsersByRole(rol: String): List<User> =
-        users.filter { it.rol == rol }
+    override suspend fun getUsersByRole(rol: String): List<User> {
+        return users.filter { it.rol == rol }
+    }
 
-
+    fun obtenerUsuariosLogin(): List<User> = users.toList()
 }
+

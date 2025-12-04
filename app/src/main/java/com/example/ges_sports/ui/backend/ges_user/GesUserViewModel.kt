@@ -7,11 +7,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ges_sports.data.DataUserRepository
 import com.example.ges_sports.models.User
+import com.example.ges_sports.repository.UserRepository
 import kotlinx.coroutines.launch
 
-class GesUserViewModel(
-    private val repository: DataUserRepository = DataUserRepository()
-) : ViewModel() {
+class GesUserViewModel : ViewModel() {
+
+    // Repositorio único compartido para toda la app
+    private val repository: UserRepository = DataUserRepository
 
     var users by mutableStateOf<List<User>>(emptyList())
         private set
@@ -19,26 +21,15 @@ class GesUserViewModel(
     var selectedRole by mutableStateOf<String?>(null)
         private set
 
-    var searchQuery by mutableStateOf("")
-        private set
-
     init {
         loadUsers()
     }
 
-    private fun applyFilters(list: List<User>): List<User> {
-        var filtered = list
+    private fun applyFilters(baseList: List<User>): List<User> {
+        var filtered = baseList
 
         selectedRole?.let { rol ->
             filtered = filtered.filter { it.rol == rol }
-        }
-
-        if (searchQuery.isNotBlank()) {
-            val q = searchQuery.lowercase()
-            filtered = filtered.filter {
-                it.nombre.lowercase().contains(q) ||
-                        it.email.lowercase().contains(q)
-            }
         }
 
         return filtered
@@ -51,13 +42,8 @@ class GesUserViewModel(
         }
     }
 
-    fun setRoleFilter(role: String?) {
+    fun onRoleFilterChange(role: String?) {
         selectedRole = role
-        loadUsers()
-    }
-
-    fun setSearchQuery(query: String) {
-        searchQuery = query
         loadUsers()
     }
 

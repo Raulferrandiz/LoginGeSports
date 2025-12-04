@@ -88,17 +88,37 @@ fun RegisterScreen(navController: NavHostController) {
             Spacer(Modifier.height(20.dp))
 
             //Registrarse
-            Button(                                                                  
+            Button(
                 onClick = {
-
+                    try {
+                        val user = logic.comprobarLogin(email, password)
+                        // Si las credenciales son válidas, lo llevamos a la pantalla de inicio
+                        navController.navigate("home/${user.nombre}") {
+                            popUpTo("login") { inclusive = true }
+                        }
+                    } catch (e: IllegalArgumentException) {
+                        error = e.message ?: "Error al registrarse"
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp),
                 shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF5A623)) // color naranja
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFF5A623) // mismo naranja que el login
+                )
             ) {
                 Text("Registrarse", fontSize = 16.sp)
+            }
+
+            if (error.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = error,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
         }
