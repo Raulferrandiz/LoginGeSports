@@ -1,51 +1,84 @@
 package com.example.ges_sports.ui.backend.ges_user
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.ges_sports.repository.UserRepository
+import com.example.ges_sports.data.DataUserRepository
 import com.example.ges_sports.models.User
 import kotlinx.coroutines.launch
 
-class GesUserViewModel (val userRepository: UserRepository): ViewModel() {
-    private var _users by mutableStateOf<List<User>>(emptyList())
-    val users: List<User> get() = _users
+class GesUserViewModel(
+    private val repository: DataUserRepository = DataUserRepository()
+) : ViewModel() {
 
-    private var _selectedRole by mutableStateOf<String?>(null)
-    val selectedRole: String? get() = _selectedRole
+    var users by mutableStateOf<List<User>>(emptyList())
+        private set
+
+    var selectedRole by mutableStateOf<String?>(null)
+        private set
+
+    var searchQuery by mutableStateOf("")
+        private set
 
     init {
-        //podemos utilizar directamente loadUsers()
+        loadUsers()
+    }
+
+    private fun applyFilters(list: List<User>): List<User> {
+        var filtered = list
+
+        selectedRole?.let { rol ->
+            filtered = filtered.filter { it.rol == rol }
+        }
+
+        if (searchQuery.isNotBlank()) {
+            val q = searchQuery.lowercase()
+            filtered = filtered.filter {
+                it.nombre.lowercase().contains(q) ||
+                        it.email.lowercase().contains(q)
+            }
+        }
+
+        return filtered
+    }
+
+    fun loadUsers() {
         viewModelScope.launch {
-            _users = userRepository.getAllUsers()
+            val base = repository.getAllUsers()
+            users = applyFilters(base)
         }
     }
 
-    fun loadUsers(){
+    fun setRoleFilter(role: String?) {
+        selectedRole = role
+        loadUsers()
+    }
+
+    fun setSearchQuery(query: String) {
+        searchQuery = query
+        loadUsers()
+    }
+
+    fun addUser(user: User) {
         viewModelScope.launch {
-            if(_selectedRole==null){
-                _users=userRepository.getAllUsers()
-            }else{
-                _users=userRepository.getUsersByRole(_selectedRole!!)
-            }
+            repository.addUser(user)
+            loadUsers()
         }
     }
-    fun onRoleSelected(rol: String?) {
-        _selectedRole = rol
+
+    fun updateUser(user: User) {
         viewModelScope.launch {
-            _users = if (rol == null) {
-                userRepository.getAllUsers()
-            } else {
-                userRepository.getUsersByRole(rol)
-            }
+            repository.updateUser(user)
+            loadUsers()
         }
     }
-    fun addUser(user: User){
-        viewModelScope.launch{
-            userRepository.addUser(user)
-            //recargar la lista
+
+    fun deleteUser(user: User) {
+        viewModelScope.launch {
+            repository.deleteUser(user)
+            loadUsers()
         }
     }
 }

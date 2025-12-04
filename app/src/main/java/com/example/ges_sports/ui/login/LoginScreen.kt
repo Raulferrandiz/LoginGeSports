@@ -91,9 +91,23 @@ fun LoginScreen(navController: NavHostController) {
                 onClick = {
                     try {
                         val user = logic.comprobarLogin(email, password)
-                        navController.navigate("home/${user.nombre}")
+
+                        val esAdmin = user.rol.equals("Admin", ignoreCase = true) ||
+                                user.rol.equals("ADMIN_DEPORTIVO", ignoreCase = true)
+
+                        if (esAdmin) {
+                            // Dashboard de administración
+                            navController.navigate("dashboard") {
+                                popUpTo("login") { inclusive = true }
+                            }
+                        } else {
+                            // Pantalla básica de usuario
+                            navController.navigate("home/${user.nombre}") {
+                                popUpTo("login") { inclusive = true }
+                            }
+                        }
                     } catch (e: IllegalArgumentException) {
-                        error = e.message.toString()
+                        error = e.message ?: "Error al iniciar sesión"
                     }
                 },
                 modifier = Modifier

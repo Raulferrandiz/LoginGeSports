@@ -1,77 +1,188 @@
 package com.example.ges_sports.ui.backend.ges_user
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import com.example.ges_sports.data.DataUserRepository
+import com.example.ges_sports.models.User
 import com.example.ges_sports.models.UserRoles
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GesUserScreen(
-    navController: NavHostController
-)  {
-    // 1) Le pido a Compose el contexto actual (por si lo necesitáramos)
-    val context = LocalContext.current
-    // 2) Creo el ViewModel indicándole una factory
-    val viewModel: GesUserViewModel = viewModel(
-        factory = object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+fun GesUserScreen(navController: NavHostController) {
 
-                // 2.1) Aquí decido cómo construir el REPOSITORIO
-                val repo = DataUserRepository()
-
-                // 2.2) Aquí decido cómo construir el VIEWMODEL
-                return GesUserViewModel(repo) as T
-            }
-        }
-    )
-    //Lista de USAURIOS y el rol
+    val viewModel: GesUserViewModel = androidx.lifecycle.viewmodel.compose.viewModel()
     val users = viewModel.users
     val selectedRole = viewModel.selectedRole
+    val search = viewModel.searchQuery
 
-    Column {
-        // Aquí irían tus chips (Administrador deportivo, Entrenador, Árbitro, Jugador)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // Chip "Todos"
-            FilterChip(
-                selected = selectedRole == null,
-                onClick = { viewModel.onRoleSelected(null) },
-                label = { Text("Todos") }
+    var userToDelete by remember { mutableStateOf<User?>(null) }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Gestión de usuarios") }
             )
-            UserRoles.allRoles.forEach { (roleKey, roleLabel) ->
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { navController.navigate("usuarioForm") }
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Añadir usuario")
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .padding(padding)
+                .padding(16.dp)
+                .fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+
+            // Barra de búsqueda
+            OutlinedTextField(
+                value = search,
+                onValueChange = { viewModel.setSearchQuery(it) },
+                label = { Text("Buscar por nombre o email") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+
+            // Filtros por rol
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 FilterChip(
-                    selected = selectedRole == roleKey,
-                    onClick = {
-                        val newRole = if (selectedRole == roleKey) null else roleKey
-                        //Llamamos a la función del viewModel para devolver la nueva Lista y que se cargue
-                        viewModel.onRoleSelected(newRole)
+                    selected = selectedRole == null,
+                    onClick = { viewModel.setRoleFilter(null) },
+                    label = { Text("Todos") }
+                )
+
+                UserRoles.allRoles.forEach { (codigo, etiqueta) ->
+                    FilterChip(
+                        selected = selectedRole == codigo,
+                        onClick = { viewModel.setRoleFilter(codigo) },
+                        label = { Text(etiqueta) }
+                    )
+                }
+            }
+
+            // Estado vacío
+            if (users.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("No hay usuarios todavía, pulsa + para crear uno")
+                }
+            } else {
+                // Lista de usuarios
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(users) { user ->
+                        UserCard(
+                            user = user,
+                            onEdit = {
+                                navController.navigate("usuarioForm/${user.id}")
+                            },
+                            onDelete = {
+                                userToDelete = user
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Diálogo de confirmación de borrado
+            if (userToDelete != null) {
+                AlertDialog(
+                    onDismissRequest = { userToDelete = null },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            userToDelete?.let { viewModel.deleteUser(it) }
+                            userToDelete = null
+                        }) {
+                            Text("Eliminar")
+                        }
                     },
-                    label = { Text(roleLabel) }
+                    dismissButton = {
+                        TextButton(onClick = { userToDelete = null }) {
+                            Text("Cancelar")
+                        }
+                    },
+                    title = { Text("Eliminar usuario") },
+                    text = { Text("¿Seguro que deseas eliminar a ${userToDelete?.nombre}?") }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UserCard(
+    user: User,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(2.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(12.dp)
+                .fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+
+            // Avatar con inicial
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = user.nombre.firstOrNull()?.uppercase() ?: "?",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(user.nombre, fontWeight = FontWeight.SemiBold)
+                Text(user.email, style = MaterialTheme.typography.bodyMedium)
+                AssistChip(
+                    onClick = {},
+                    label = { Text(user.rol) }
+                )
+            }
 
+            IconButton(onClick = onEdit) {
+                Icon(Icons.Default.Edit, contentDescription = "Editar")
+            }
 
-        }
-
-        // Listado
-        LazyColumn {
-            items(users) { user ->
-                Text(text = "${user.nombre} - ${user.rol}")
+            IconButton(onClick = onDelete) {
+                Icon(Icons.Default.Delete, contentDescription = "Borrar")
             }
         }
     }
